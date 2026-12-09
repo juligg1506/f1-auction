@@ -8,7 +8,7 @@ let token = sessionStorage.getItem('f1_session');
 let loginReturnView = null;
 let authenticated = false;
 let memberDriver = null;
-let guestMode = !token&&sessionStorage.getItem(GUEST_MODE_KEY)==='1';
+let guestMode = !token; // Reine Liga-Webseite: alle öffentlichen Bereiche sind sofort offen
 sessionStorage.removeItem('f1_guest_mode');
 let isAdmin = false, myTeam = null, currentAuction = null, serverOffset = 0;
 let bidPending = false, selectedBid = null, selectedAuctionId = null, auctionLoading = false;
@@ -367,7 +367,7 @@ async function loadTransfers() {
 }
 let profileRequest = 0;
 async function openDriverProfile(id) {
-  if(!authenticated){requestDriverLogin('fahrerstatistiken');return;}
+  if(!authenticated)return;
   const dialog = $('driverDialog'), request = ++profileRequest;
   const known = knownDrivers.get(Number(id));
   $('driverDialogTitle').textContent = known?.name || 'Fahrerprofil';
@@ -825,25 +825,23 @@ $('leagueContentForm').onsubmit=async event=>{event.preventDefault();if(!isAdmin
  const button=event.currentTarget.querySelector('button');button.disabled=true;try{await apiRequest('/api/admin/league/content'+(editingContent?'/'+editingContent.id:''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});await loadLeagueAdmin();await loadLeague();editLeagueContent();$('leagueAdminNotice').textContent='Inhalt gespeichert.';}catch(error){$('leagueAdminNotice').textContent=error.message;}finally{button.disabled=false;}};
 const viewRoutes={
  livestream:{label:'Livestream',section:'stream'},
- start:{label:'Startseite',section:'dashboard'},anmeldung:{label:'Anmeldung',section:null},
- kalender:{label:'Rennkalender',section:'calendar'},liga:{label:'Die Liga',section:'league'},
- fahrerbereich:{label:'Fahrerbereich',section:'driver',protected:true},
- auktionen:{label:'Live-Auktionen',section:'auctions',protected:true},
+ start:{label:'Startseite',section:'home'},anmeldung:{label:'Anmeldung',section:null},
+ kalender:{label:'Rennkalender',section:'calendar'},liga:{label:'Regelwerk & News',section:'league'},
  rennergebnisse:{label:'Rennergebnisse',section:'results'},teams:{label:'Teams & Fahrer',section:'teams'},
- fahrerstatistiken:{label:'Fahrerstatistiken',section:'statistics',protected:true},administration:{label:'Verwaltung',section:'admin',protected:true}
+ administration:{label:'Verwaltung',section:'admin',protected:true}
 };
-const viewAliases={dashboard:'start','auction-section':'auktionen','results-section':'rennergebnisse','team-section':'teams',admin:'administration'};
+const viewAliases={dashboard:'start','auction-section':'start',fahrerbereich:'start',auktionen:'start',fahrerstatistiken:'start','results-section':'rennergebnisse','team-section':'teams',admin:'administration'};
 function currentViewRoute(){const hash=location.hash.slice(1)||loginReturnView||'start';return viewRoutes[hash]?hash:viewAliases[hash]||'start';}
 function navigateTo(route){if(!viewRoutes[route])return;if(location.hash==='#'+route)applyView(true);else location.hash=route;}
 function requestDriverLogin(route='fahrerbereich'){sessionStorage.setItem('f1_return_view',route);navigateTo('anmeldung');}
-function updateLoginChoice(){const checking=Boolean(token)&&!authenticated;$('entryScreen').hidden=currentViewRoute()!=='anmeldung';$('loginChoice').hidden=false;$('guest').classList.remove('hidden');$('login').classList.remove('hidden');$('guestSession').hidden=true;$('login').disabled=checking;$('guestContinue').disabled=checking;$('accountActions').hidden=!authenticated;}
+function updateLoginChoice(){const checking=Boolean(token)&&!authenticated;$('entryScreen').hidden=!['start','anmeldung'].includes(currentViewRoute());$('loginChoice').hidden=false;$('guest').classList.remove('hidden');$('login').classList.remove('hidden');$('guestSession').hidden=true;$('login').disabled=checking;$('guestContinue').disabled=checking;$('accountActions').hidden=!authenticated;}
 
 $('guestContinue').onclick=()=>{guestMode=true;sessionStorage.setItem(GUEST_MODE_KEY,'1');navigateTo('start');loadLeague().then(loadDashboard);};
 $('returnToLogin').onclick=()=>navigateTo('anmeldung');
 // Öffentliche Startseite (Landing): Bereiche als Gast öffnen, WM-Stand und nächstes Rennen live anzeigen
 function enterAsGuest(route){if(!authenticated&&!guestMode){guestMode=true;sessionStorage.setItem(GUEST_MODE_KEY,'1');loadLeague().then(loadDashboard);}navigateTo(route);}
 for(const link of document.querySelectorAll('[data-lp-go]'))link.addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();enterAsGuest(link.dataset.lpGo);});
-for(const node of document.querySelectorAll('[data-lp-login]'))node.addEventListener('click',()=>$('login').click());
+for(const node of document.querySelectorAll('[data-lp-scroll]'))node.addEventListener('click',event=>{event.preventDefault();$(node.dataset.lpScroll)?.scrollIntoView({behavior:'smooth'});});
 for(const node of document.querySelectorAll('[data-lp-cookie]')){const open=()=>$('cookieSettings')?.click();node.addEventListener('click',open);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});}
 if($('lpYear'))$('lpYear').textContent=berlinToday().slice(0,4);
 let landingLoadedAt=0,landingTimer=null;
@@ -915,13 +913,13 @@ function applyView(moveFocus=false){
  else if(route==='anmeldung'){const target=loginReturnView||sessionStorage.getItem('f1_return_view');route=viewRoutes[target]&&target!=='anmeldung'?target:'start';sessionStorage.removeItem('f1_return_view');}
  if(route==='administration'&&!isAdmin)route='start';
  if(location.hash!=='#'+route)history.replaceState(null,'',location.pathname+location.search+'#'+route);
- if(authenticated)loginReturnView=null;const view=viewRoutes[route];document.body.classList.toggle('landing-mode',!entered||route==='anmeldung');$('app').classList.toggle('hidden',!entered);
+ if(authenticated)loginReturnView=null;const view=viewRoutes[route];document.body.classList.toggle('landing-mode',!entered);document.body.classList.toggle('lp-home',!entered||route==='start'||route==='anmeldung');$('app').classList.toggle('hidden',!entered);
  for(const panel of document.querySelectorAll('[data-page-view]'))panel.hidden=!entered||panel.dataset.pageView!==view.section||(panel.hasAttribute('data-auth-only')&&!authenticated);
  for(const link of document.querySelectorAll('[data-view-link]')){const key=link.dataset.viewLink;link.hidden=!entered||(['fahrerstatistiken','auktionen'].includes(key)&&!authenticated)||(key==='administration'&&!isAdmin);const active=key===route;link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
  document.querySelector('.top-heading').textContent=view.label;document.title=view.label+' | Virtual Tier Racing';
- document.querySelector('.sidebar').classList.remove('menu-open');$('menuToggle').setAttribute('aria-expanded','false');updateLoginChoice();if(route==='anmeldung')loadLanding();else clearInterval(landingTimer);
+ document.querySelector('.sidebar').classList.remove('menu-open');$('menuToggle').setAttribute('aria-expanded','false');updateLoginChoice();if(route==='anmeldung'||route==='start')loadLanding();else clearInterval(landingTimer);
  if(route==='fahrerbereich'&&authenticated)loadNumberRules();if(route==='livestream'){if(twitchConsent)loadTwitchPlayer();}else resetTwitchConsent();if(route==='teams')loadTeams();if(route==='rennergebnisse')loadRaceArea();if(route==='fahrerstatistiken')loadDriverStatistics();if(route==='auktionen'&&authenticated)loadAuction();if(route==='administration')loadLeagueAdmin();
- if(route==='start'||route==='kalender')loadDashboard();
+ if(route==='kalender')loadDashboard();
  if(moveFocus){window.scrollTo({top:0,behavior:'instant'});const panel=document.querySelector('[data-page-view="'+view.section+'"]:not([hidden])');const heading=panel?.querySelector('h1,h2,h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}else if(route==='anmeldung')$('login').focus({preventScroll:true});}
 }
 for(const link of document.querySelectorAll('[data-view-link]'))link.addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateTo(link.dataset.viewLink);});
