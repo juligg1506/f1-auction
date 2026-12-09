@@ -11,7 +11,7 @@ async def main():
    async def api(r):
     path=r.request.url.split('/api/')[-1];requests.append((r.request.method,path));response=await page.request.fetch('http://127.0.0.1:8128/api/'+path,method=r.request.method,headers=r.request.headers,data=r.request.post_data);await r.fulfill(response=response)
    await page.route('**/api/**',api)
-   await page.goto('https://juligg1506.github.io/f1-auction/',wait_until='networkidle');await expect(page.locator('#entryScreen')).to_be_visible();assert not requests
+   await page.goto('https://juligg1506.github.io/f1-auction/',wait_until='networkidle');await expect(page.locator('#entryScreen')).to_be_visible();assert all(m=='GET' and path.split('?')[0] in ('league','standings','calendar') for m,path in requests),requests
    await page.locator('#cookieNecessary').click();await page.locator('#guestContinue').click();await expect(page.locator('.hero')).to_be_visible()
    for route,selector in [('teams','#teams'),('kalender','.dashboard-calendar'),('rennergebnisse','#results-section'),('liga','#leagueRules'),('livestream','#twitchConsentPanel')]:
     await page.evaluate('(r)=>location.hash=r',route);await expect(page.locator(selector)).to_be_visible()
