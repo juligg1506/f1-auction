@@ -845,7 +845,7 @@ for(const node of document.querySelectorAll('[data-lp-scroll]'))node.addEventLis
 for(const node of document.querySelectorAll('[data-lp-cookie]')){const open=()=>$('cookieSettings')?.click();node.addEventListener('click',open);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});}
 if($('lpYear'))$('lpYear').textContent=berlinToday().slice(0,4);
 let landingLoadedAt=0,landingTimer=null;
-function berlinRaceStart(day){const guess=new Date(day+'T19:00:00Z');const off=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Berlin',timeZoneName:'shortOffset'}).formatToParts(guess).find(x=>x.type==='timeZoneName')?.value||'GMT+1';const m=/GMT([+-]\d+)/.exec(off);const h=m?Number(m[1]):1;return new Date(Date.parse(day+'T20:00:00Z')-h*3600000);}
+function berlinRaceStart(day){const guess=new Date(day+'T19:00:00Z');const off=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Berlin',timeZoneName:'shortOffset'}).formatToParts(guess).find(x=>x.type==='timeZoneName')?.value||'GMT+1';const m=/GMT([+-]\d+)/.exec(off);const h=m?Number(m[1]):1;return new Date(Date.parse(day+'T19:00:00Z')-h*3600000);}
 function landingRows(id,items,team){const list=$(id);if(!list)return;if(!items.length){list.replaceChildren(ui('li','lp-empty','Noch keine gewerteten Rennen in dieser Saison.'));return;}
  list.replaceChildren(...items.slice(0,8).map(row=>{const li=ui('li','');const name=ui('span','n',row.name);if(!team&&row.teamName)name.append(ui('small','',row.teamName));li.append(ui('span','p',String(row.rank)),name,ui('span','pt',String(row.points)));return li;}));}
 async function loadLanding(){
@@ -861,7 +861,7 @@ async function loadLanding(){
   $('lpFactRaces').textContent=calendar.length?String(calendar.filter(r=>r.status==='published').length)+' / '+calendar.length+' gefahren':'–';
   const next=[...calendar].sort((a,b)=>a.raceDate.localeCompare(b.raceDate)||a.id-b.id).find(r=>r.status==='planned'&&r.raceDate>=today);
   clearInterval(landingTimer);
-  if(next){$('lpRaceName').textContent=next.name;$('lpRaceDate').textContent=raceDate(next.raceDate)+' · 20:00 Uhr';$('lpTickerNext').textContent=next.name+' · '+raceDate(next.raceDate);
+  if(next){$('lpRaceName').textContent=next.name;$('lpRaceDate').textContent=raceDate(next.raceDate)+' · 19:00 Uhr';$('lpTickerNext').textContent=next.name+' · '+raceDate(next.raceDate);
    const start=berlinRaceStart(next.raceDate),pad=v=>String(v).padStart(2,'0'),run=()=>{const d=Math.max(0,start-Date.now())/1000;$('lpD').textContent=pad(Math.floor(d/86400));$('lpH').textContent=pad(Math.floor(d%86400/3600));$('lpM').textContent=pad(Math.floor(d%3600/60));$('lpS').textContent=pad(Math.floor(d%60));};
    run();$('lpCount').hidden=false;landingTimer=setInterval(run,1000);}
   else{$('lpCount').hidden=true;$('lpTickerNext').textContent='Termine folgen';}
