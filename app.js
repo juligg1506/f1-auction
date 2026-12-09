@@ -617,8 +617,8 @@ async function loadDashboard() {
 }
 $('dashboardSeason').value=berlinToday().slice(0,4);
 $('dashboardFilter').addEventListener('submit',event=>{event.preventDefault();dashboardUserSelected=true;loadDashboard();});
-setInterval(()=>{if(!document.hidden&&(authenticated||guestMode)&&['start','kalender'].includes(currentViewRoute()))loadDashboard();},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(authenticated||guestMode)&&['start','kalender'].includes(currentViewRoute()))loadDashboard();});
+setInterval(()=>{if(!document.hidden&&false)loadDashboard();},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&false)loadDashboard();});
 
 let statisticsSequence=0,statisticsAutoPicked=false,statisticsUserSelected=false;
 let comparisonSequence=0,comparisonSeason=null;
@@ -836,36 +836,61 @@ function navigateTo(route){if(!viewRoutes[route])return;if(location.hash==='#'+r
 function requestDriverLogin(route='fahrerbereich'){sessionStorage.setItem('f1_return_view',route);navigateTo('anmeldung');}
 function updateLoginChoice(){const checking=Boolean(token)&&!authenticated;$('entryScreen').hidden=!['start','anmeldung'].includes(currentViewRoute());$('loginChoice').hidden=false;$('guest').classList.remove('hidden');$('login').classList.remove('hidden');$('guestSession').hidden=true;$('login').disabled=checking;$('guestContinue').disabled=checking;$('accountActions').hidden=!authenticated;}
 
-$('guestContinue').onclick=()=>{guestMode=true;sessionStorage.setItem(GUEST_MODE_KEY,'1');navigateTo('start');loadLeague().then(loadDashboard);};
+$('guestContinue').onclick=()=>{guestMode=true;sessionStorage.setItem(GUEST_MODE_KEY,'1');navigateTo('start');loadLeague();};
 $('returnToLogin').onclick=()=>navigateTo('anmeldung');
 // Öffentliche Startseite (Landing): Bereiche als Gast öffnen, WM-Stand und nächstes Rennen live anzeigen
-function enterAsGuest(route){if(!authenticated&&!guestMode){guestMode=true;sessionStorage.setItem(GUEST_MODE_KEY,'1');loadLeague().then(loadDashboard);}navigateTo(route);}
+function enterAsGuest(route){if(!authenticated&&!guestMode){guestMode=true;sessionStorage.setItem(GUEST_MODE_KEY,'1');loadLeague();}navigateTo(route);}
 for(const link of document.querySelectorAll('[data-lp-go]'))link.addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();enterAsGuest(link.dataset.lpGo);});
 for(const node of document.querySelectorAll('[data-lp-scroll]'))node.addEventListener('click',event=>{event.preventDefault();$(node.dataset.lpScroll)?.scrollIntoView({behavior:'smooth'});});
 for(const node of document.querySelectorAll('[data-lp-cookie]')){const open=()=>$('cookieSettings')?.click();node.addEventListener('click',open);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});}
 if($('lpYear'))$('lpYear').textContent=berlinToday().slice(0,4);
-let landingLoadedAt=0,landingTimer=null;
-function berlinRaceStart(day){const guess=new Date(day+'T19:00:00Z');const off=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Berlin',timeZoneName:'shortOffset'}).formatToParts(guess).find(x=>x.type==='timeZoneName')?.value||'GMT+1';const m=/GMT([+-]\d+)/.exec(off);const h=m?Number(m[1]):1;return new Date(Date.parse(day+'T19:00:00Z')-h*3600000);}
-function landingRows(id,items,team){const list=$(id);if(!list)return;if(!items.length){list.replaceChildren(ui('li','lp-empty','Noch keine gewerteten Rennen in dieser Saison.'));return;}
- list.replaceChildren(...items.slice(0,8).map(row=>{const li=ui('li','');const name=ui('span','n',row.name);if(!team&&row.teamName)name.append(ui('small','',row.teamName));li.append(ui('span','p',String(row.rank)),name,ui('span','pt',String(row.points)));return li;}));}
+let landingLoadedAt=0,landingTimer=null,gbCache=null,gbAt=0,gbRace=null;
+const GRIDBID_DATA='https://gridbid.de/public/vtr.json';
+async function gbData(force=false){if(!force&&gbCache&&Date.now()-gbAt<30000)return gbCache;const r=await fetch(GRIDBID_DATA,{cache:'no-store'});if(!r.ok)throw new Error('GridBid nicht erreichbar');gbCache=await r.json();gbAt=Date.now();return gbCache;}
+const gbDay=ms=>new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit'}).format(ms),gbMon=ms=>new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',month:'short'}).format(ms),gbWhen=ms=>new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(ms)+' Uhr';
+function gbDateLabel(v){if(!v)return'';const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);return m?m[3]+'.'+m[2]+'.'+m[1]:String(v);}
+function gbRows(id,items,{team=true,empty='Noch keine gewerteten Rennen in dieser Saison.',limit=50}={}){const list=$(id);if(!list)return;if(!items.length){list.replaceChildren(ui('li','lp-empty',empty));return;}
+ list.replaceChildren(...items.slice(0,limit).map(row=>{const li=ui('li','');const name=ui('span','n',row.name);if(team&&row.team)name.append(ui('small','',row.team));li.append(ui('span','p',String(row.rank)),name,ui('span','pt',String(row.points)));return li;}));}
 async function loadLanding(){
  if(Date.now()-landingLoadedAt<60000)return;landingLoadedAt=Date.now();
  try{
-  const league=await apiRequest('/api/league').catch(()=>null);const season=league?.season||berlinToday().slice(0,4);
-  $('lpFactSeason').textContent=league?.season||'–';$('lpSeasonTag').textContent=(league?.season?'Saison '+league.season+' · ':'')+'F1 Community-Liga';$('lpStandTag').textContent='Saison '+season;
-  const [scores,dates]=await Promise.allSettled([apiRequest('/api/standings?season='+encodeURIComponent(season)),apiRequest('/api/calendar?season='+encodeURIComponent(season))]);
-  const drivers=scores.status==='fulfilled'?scores.value.drivers||[]:[],teams=scores.status==='fulfilled'?scores.value.teams||[]:[];
-  landingRows('lpDrivers',drivers,false);landingRows('lpTeams',teams,true);
-  const tick=$('lpTicker');if(drivers.length){const items=drivers.slice(0,10).map(r=>{const sp=ui('span','');sp.append(ui('i','',String(r.rank)),document.createTextNode(r.name),ui('b','',String(r.points)));return sp;});tick.replaceChildren(...items,...items.map(n=>n.cloneNode(true)));}else tick.replaceChildren(ui('span','','Die WM-Wertung startet mit dem ersten Rennen.'));
-  const calendar=dates.status==='fulfilled'?dates.value.calendar||[]:[],today=berlinToday();
-  $('lpFactRaces').textContent=calendar.length?String(calendar.filter(r=>r.status==='published').length)+' / '+calendar.length+' gefahren':'–';
-  const next=[...calendar].sort((a,b)=>a.raceDate.localeCompare(b.raceDate)||a.id-b.id).find(r=>r.status==='planned'&&r.raceDate>=today);
+  const d=await gbData();const season=d.season||'';
+  $('lpFactSeason').textContent=season||'–';$('lpSeasonTag').textContent=(season?season+' · ':'')+'F1 Community-Liga';$('lpStandTag').textContent=season||'Aktueller Stand';
+  gbRows('lpDrivers',d.drivers||[],{limit:8});gbRows('lpTeams',d.teams||[],{team:false,limit:8});
+  const drivers=d.drivers||[],tick=$('lpTicker');if(drivers.length){const items=drivers.slice(0,10).map(r=>{const sp=ui('span','');sp.append(ui('i','',String(r.rank)),document.createTextNode(r.name),ui('b','',String(r.points)));return sp;});tick.replaceChildren(...items,...items.map(n=>n.cloneNode(true)));}else tick.replaceChildren(ui('span','','Die WM-Wertung startet mit dem ersten Rennen.'));
+  const done=(d.races||[]).length,next=(d.upcoming||[]).find(x=>x.startsAt>Date.now()-2*3600000);
+  $('lpFactRaces').textContent=done?done+(done===1?' Rennen':' Rennen')+' gefahren':'Saisonstart';
   clearInterval(landingTimer);
-  if(next){$('lpRaceName').textContent=next.name;$('lpRaceDate').textContent=raceDate(next.raceDate)+' · 19:00 Uhr';$('lpTickerNext').textContent=next.name+' · '+raceDate(next.raceDate);
-   const start=berlinRaceStart(next.raceDate),pad=v=>String(v).padStart(2,'0'),run=()=>{const d=Math.max(0,start-Date.now())/1000;$('lpD').textContent=pad(Math.floor(d/86400));$('lpH').textContent=pad(Math.floor(d%86400/3600));$('lpM').textContent=pad(Math.floor(d%3600/60));$('lpS').textContent=pad(Math.floor(d%60));};
+  if(next){$('lpRaceName').textContent=next.name;$('lpRaceDate').textContent=gbWhen(next.startsAt);$('lpTickerNext').textContent=next.name+' · '+gbWhen(next.startsAt);
+   const pad=v=>String(v).padStart(2,'0'),run=()=>{const t=Math.max(0,next.startsAt-Date.now())/1000;$('lpD').textContent=pad(Math.floor(t/86400));$('lpH').textContent=pad(Math.floor(t%86400/3600));$('lpM').textContent=pad(Math.floor(t%3600/60));$('lpS').textContent=pad(Math.floor(t%60));};
    run();$('lpCount').hidden=false;landingTimer=setInterval(run,1000);}
-  else{$('lpCount').hidden=true;$('lpTickerNext').textContent='Termine folgen';}
+  else{$('lpCount').hidden=true;$('lpRaceName').textContent='Renntermine folgen';$('lpRaceDate').textContent='Der nächste Termin erscheint hier, sobald die Anmeldung im Discord offen ist.';$('lpTickerNext').textContent='Termine folgen';}
  }catch{landingLoadedAt=0;}
+}
+async function loadGbCalendar(){
+ const box=$('gbCalendar');
+ try{const d=await gbData();$('gbCalTag').textContent=d.season||'Rennkalender';const items=[];const now=Date.now();
+  const up=(d.upcoming||[]).filter(x=>x.startsAt>now-2*3600000);
+  up.forEach((x,i)=>{const li=ui('div','gb-item'+(i===0?' next':''));const dt=ui('div','gb-date');dt.append(ui('b','',gbDay(x.startsAt)),ui('small','',gbMon(x.startsAt)));const tx=ui('div','');tx.append(ui('h3','',x.name),ui('p','',gbWhen(x.startsAt)+(x.closeAt?' · Anmeldeschluss '+new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'}).format(x.closeAt)+' Uhr':'')));li.append(dt,tx,ui('span','gb-badge'+(i===0?' live':''),i===0?'Nächstes Rennen':'Geplant'));items.push(li);});
+  for(const r of [...(d.races||[])].reverse()){const li=ui('div','gb-item');const dt=ui('div','gb-date');dt.append(ui('b','','R'+r.round),ui('small','',gbDateLabel(r.date)||'Runde'));const tx=ui('div','');const win=r.rows.find(x=>x.position===1);tx.append(ui('h3','',r.name),ui('p','',win?'Sieger: '+win.name+(win.team?' ('+win.team+')':''):'Ergebnis veröffentlicht'));const b=ui('button','gb-badge done','Ergebnis →');b.type='button';b.onclick=()=>{gbRace=r.round;navigateTo('rennergebnisse');};li.append(dt,tx,b);items.push(li);}
+  box.replaceChildren(...(items.length?items:[ui('p','lp-empty','Noch keine Rennen geplant oder gefahren.')]));
+ }catch{box.replaceChildren(ui('p','lp-empty','Der Kalender konnte gerade nicht geladen werden.'));}
+}
+function gbShowRace(d,round){const races=d.races||[];const race=races.find(r=>r.round===round)||races.at(-1);const tabs=$('gbRaceTabs');
+ tabs.replaceChildren(...races.map(r=>{const b=ui('button','','R'+r.round+' · '+r.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(r===race));b.onclick=()=>{gbRace=r.round;gbShowRace(d,r.round);};return b;}));
+ const title=$('gbRaceTitle');title.firstChild.textContent=race?'Runde '+race.round+' · '+race.name+' ':'Rennergebnis ';title.querySelector('span').textContent=race?gbDateLabel(race.date):'';
+ const list=$('gbRaceRows');if(!race){list.replaceChildren(ui('li','lp-empty','Noch kein Rennergebnis veröffentlicht.'));return;}
+ list.replaceChildren(...race.rows.map(x=>{const li=ui('li','');const bar=ui('span','gb-bar');if(x.color&&/^#[0-9a-f]{6}$/i.test(x.color))bar.style.background=x.color;const n=ui('span','n',x.name);if(x.status&&x.status!=='CLASSIFIED')n.append(ui('span','st',x.status==='DNF'?'DNF':x.status==='DSQ'?'DSQ':x.status));if(x.team||x.reserve)n.append(ui('small','',(x.team||'')+(x.reserve?' · Ersatz':'')));li.append(ui('span','p',x.position!=null?String(x.position):'–'),bar,n,ui('span','pt',(x.points||0)+' P'));return li;}));}
+async function loadGbResults(){
+ try{const d=await gbData();$('gbResTag').textContent=d.season||'Ergebnisse';gbShowRace(d,gbRace);gbRows('gbDrivers',d.drivers||[]);gbRows('gbTeams',d.teams||[],{team:false});const res=d.reserve||[];$('gbReserveBox').hidden=!res.length;if(res.length)gbRows('gbReserve',res);}
+ catch{$('gbRaceRows').replaceChildren(ui('li','lp-empty','Die Ergebnisse konnten gerade nicht geladen werden.'));}
+}
+async function loadGbTeams(){
+ const grid=$('gbTeamGrid');
+ try{const d=await gbData();$('gbTeamTag').textContent=d.season||'Fahrerfeld';const l=d.lineup||{teams:[],reserves:[]};
+  grid.replaceChildren(...(l.teams.length?l.teams.map(t=>{const c=ui('article','gb-team');if(t.color&&/^#[0-9a-f]{6}$/i.test(t.color))c.style.setProperty('--tc',t.color);const ul=ui('ul','');for(const n of t.drivers)ul.append(ui('li','',n));for(let i=0;i<t.free;i++)ul.append(ui('li','free','Cockpit frei'));c.append(ui('h3','',t.name),ul);return c;}):[ui('p','lp-empty','Die Teams werden gerade eingerichtet.')]));
+  $('gbLineupReserveBox').hidden=!l.reserves.length;$('gbLineupReserve').textContent=l.reserves.join(' · ');
+ }catch{grid.replaceChildren(ui('p','lp-empty','Die Teams konnten gerade nicht geladen werden.'));}
 }
 $('menuToggle').onclick=()=>{const open=document.querySelector('.sidebar').classList.toggle('menu-open');$('menuToggle').setAttribute('aria-expanded',String(open));};
 const CONSENT_KEY='vtr_privacy_preferences_v1',CONSENT_AGE=180*24*60*60*1000;
@@ -918,17 +943,17 @@ function applyView(moveFocus=false){
  for(const link of document.querySelectorAll('[data-view-link]')){const key=link.dataset.viewLink;link.hidden=!entered||(['fahrerstatistiken','auktionen'].includes(key)&&!authenticated)||(key==='administration'&&!isAdmin);const active=key===route;link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
  document.querySelector('.top-heading').textContent=view.label;document.title=view.label+' | Virtual Tier Racing';
  document.querySelector('.sidebar').classList.remove('menu-open');$('menuToggle').setAttribute('aria-expanded','false');updateLoginChoice();if(route==='anmeldung'||route==='start')loadLanding();else clearInterval(landingTimer);
- if(route==='fahrerbereich'&&authenticated)loadNumberRules();if(route==='livestream'){if(twitchConsent)loadTwitchPlayer();}else resetTwitchConsent();if(route==='teams')loadTeams();if(route==='rennergebnisse')loadRaceArea();if(route==='fahrerstatistiken')loadDriverStatistics();if(route==='auktionen'&&authenticated)loadAuction();if(route==='administration')loadLeagueAdmin();
- if(route==='kalender')loadDashboard();
+ if(route==='fahrerbereich'&&authenticated)loadNumberRules();if(route==='livestream'){if(twitchConsent)loadTwitchPlayer();}else resetTwitchConsent();if(route==='teams')loadGbTeams();if(route==='rennergebnisse')loadGbResults();if(route==='kalender')loadGbCalendar();if(route==='fahrerstatistiken')loadDriverStatistics();if(route==='auktionen'&&authenticated)loadAuction();if(route==='administration')loadLeagueAdmin();
+ 
  if(moveFocus){window.scrollTo({top:0,behavior:'instant'});const panel=document.querySelector('[data-page-view="'+view.section+'"]:not([hidden])');const heading=panel?.querySelector('h1,h2,h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}else if(route==='anmeldung')$('login').focus({preventScroll:true});}
 }
 for(const link of document.querySelectorAll('[data-view-link]'))link.addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateTo(link.dataset.viewLink);});
 window.addEventListener('hashchange',()=>applyView(true));
 applyView();
-(async()=>{await boot();if(authenticated||guestMode){await loadLeague();await loadDashboard();}})();
+(async()=>{await boot();if(authenticated||guestMode){await loadLeague();}})();
 
 
-setInterval(()=>{if(document.hidden)return;const route=currentViewRoute();if(route==='teams')loadTeams();if(authenticated&&route==='fahrerstatistiken')loadDriverStatistics();if(isAdmin&&route==='administration')loadNumberSyncStatus();},60000);
+setInterval(()=>{if(document.hidden)return;const route=currentViewRoute();if(route==='teams')loadGbTeams();if(route==='rennergebnisse')loadGbResults();if(route==='kalender')loadGbCalendar();if(route==='start'){landingLoadedAt=0;loadLanding();}if(authenticated&&route==='fahrerstatistiken')loadDriverStatistics();if(isAdmin&&route==='administration')loadNumberSyncStatus();},60000);
 
 
 

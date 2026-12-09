@@ -128,3 +128,32 @@ body.landing-mode,body.lp-home{background:#05070c!important}
 @media(max-width:1000px){.lp-hero .lp-wrap,.lp-about{grid-template-columns:1fr;gap:40px}.lp-cards{grid-template-columns:1fr 1fr}.lp-steps{grid-template-columns:1fr 1fr}.lp-foot-grid{grid-template-columns:1fr 1fr}.lp-nav{display:none}.lp-top-actions .lp-btn-ghost{display:none}}
 @media(max-width:640px){.lp-hero{padding:56px 0 76px}.lp-hero p.lp-lead{font-size:16px}.lp-cta .lp-btn{flex:1 1 100%}.lp-sec{padding:64px 0}.lp-cards,.lp-tables,.lp-steps,.lp-facts{grid-template-columns:1fr}.lp-facts div{border-right:0!important;border-bottom:1px solid var(--lp-line)!important}.lp-facts div:last-child{border-bottom:0!important}.lp-join-in{flex-direction:column;align-items:flex-start;padding:28px}.lp-join .lp-btn{width:100%}.lp-foot-grid{grid-template-columns:1fr}.lp-next,.lp-tag.next{display:none}.lp-top .lp-wrap{gap:12px}.lp-logo{width:96px;height:32px}.lp-count b{font-size:24px}.lp-head{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.lp-run-in,.lp-streak{animation:none}.lp-card,.lp .lp-btn{transition:none}}
+
+/* Liga-Seiten mit GridBid-Daten (Kalender, Ergebnisse, Teams) */
+.gb-page .lp{background:transparent;overflow:visible}
+.gb-page{padding:10px 0 40px}
+.gb-sub{color:var(--lp-muted);margin:-6px 0 26px;font-size:15px}
+.gb-list{display:grid;gap:10px}
+.gb-item{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 20px;border-radius:12px;background:var(--lp-s1);border:1px solid var(--lp-line)}
+.gb-item.next{border-color:transparent;background:linear-gradient(var(--lp-s1),var(--lp-s1)) padding-box,var(--lp-grad) border-box;border:2px solid transparent}
+.gb-date{text-align:center;border-right:1px solid var(--lp-line);padding-right:14px}.gb-date b{display:block;font-size:28px;font-weight:900;font-style:italic;line-height:1}.gb-date small{display:block;margin-top:4px;font-size:10px;font-weight:800;letter-spacing:.2em;color:#7f8ba3;text-transform:uppercase}
+.gb-item h3{margin:0 0 4px;font-size:17px;font-weight:900;font-style:italic;text-transform:uppercase}.gb-item p{margin:0;color:var(--lp-muted);font-size:13.5px}
+.gb-badge{font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid #2c3a55;color:#c7d2e8;white-space:nowrap}
+.gb-badge.live{background:var(--lp-grad);border:0;color:#fff}
+.gb-badge.done{color:var(--lp-c1);border-color:#1d4b5a;cursor:pointer;background:none}
+.gb-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.gb-tabs button{min-height:36px;padding:0 14px;border-radius:999px;background:#0e1422!important;border:1px solid #273350!important;color:#c7d2e8!important;font-size:12px;font-weight:800;letter-spacing:.06em;cursor:pointer;width:auto}
+.gb-tabs button[aria-selected=true]{background:var(--lp-grad)!important;border-color:transparent!important;color:#fff!important}
+.gb-race{margin-bottom:16px}.gb-race li{grid-template-columns:44px 6px minmax(0,1fr) auto}
+.gb-bar{width:4px;height:26px;border-radius:2px;background:#3a4560}
+.gb-race li .st{font-size:11px;color:#ff8a9a;font-weight:800;margin-left:8px}
+.gb-wm{margin-bottom:16px}
+.gb-teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.gb-team{position:relative;padding:20px 20px 18px 24px;border-radius:12px;background:var(--lp-s1);border:1px solid var(--lp-line);overflow:hidden}
+.gb-team:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tc,#3a4560)}
+.gb-team h3{margin:0 0 12px;font-size:16px;font-weight:900;font-style:italic;text-transform:uppercase}
+.gb-team ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.gb-team li{display:flex;align-items:center;gap:10px;font-weight:700}.gb-team li:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc,#3a4560)}
+.gb-team li.free{color:#5f6b84;font-weight:600;font-style:italic}.gb-team li.free:before{background:transparent;border:1px dashed #4b5670}
+.gb-reserve-names{margin:0;padding:16px 20px;color:#c7d2e8;line-height:1.8}
+@media(max-width:1000px){.gb-teams{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.gb-teams{grid-template-columns:1fr}.gb-item{grid-template-columns:64px minmax(0,1fr)}.gb-item .gb-badge{grid-column:2;justify-self:start}.gb-date b{font-size:22px}}
