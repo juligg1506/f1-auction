@@ -824,7 +824,7 @@ $('leagueContentForm').onsubmit=async event=>{event.preventDefault();if(!isAdmin
  if((body.status==='published'||editingContent?.status==='published')&&!confirm(body.status==='published'?'Diesen Inhalt öffentlich veröffentlichen?':'Diesen Inhalt von der öffentlichen Website zurückziehen?'))return;
  const button=event.currentTarget.querySelector('button');button.disabled=true;try{await apiRequest('/api/admin/league/content'+(editingContent?'/'+editingContent.id:''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});await loadLeagueAdmin();await loadLeague();editLeagueContent();$('leagueAdminNotice').textContent='Inhalt gespeichert.';}catch(error){$('leagueAdminNotice').textContent=error.message;}finally{button.disabled=false;}};
 const viewRoutes={
- livestream:{label:'Livestream',section:'stream'},
+ livestream:{label:'Livestream',section:'stream'},'f1-coach':{label:'F1 Coach',section:'coach'},
  start:{label:'Startseite',section:'home'},anmeldung:{label:'Anmeldung',section:null},
  kalender:{label:'Rennkalender',section:'calendar'},liga:{label:'Regelwerk & News',section:'league'},
  rennergebnisse:{label:'Rennergebnisse',section:'results'},teams:{label:'Teams & Fahrer',section:'teams'},
