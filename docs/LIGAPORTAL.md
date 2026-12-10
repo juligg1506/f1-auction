@@ -4,7 +4,8 @@ Eine Liga, zunächst ausschließlich Tier 1. Es wird keine Saison vorausgesetzt.
 
 ## Navigation und Zugriff
 
-- Öffentlich: `#start`, `#kalender`, `#rennergebnisse`, `#teams`, `#liga`.
+- Öffentlich: `#start`, `#kalender`, `#rennergebnisse`, `#teams`, `#liga`, `#f1-coach`.
+- `#f1-coach`: Download-Seite für das Overlay F1 Coach. Der Knopf zeigt fest auf die neueste Release im öffentlichen Repo `juligg1506/f1-coach-download` (`…/releases/latest/download/F1-Coach.exe`), die Seite muss bei neuen Versionen nicht geändert werden.
 - Discord-Anmeldung: `#fahrerbereich`, `#fahrerstatistiken`, `#auktionen`; eigene Statistiken werden anhand der Discord-ID zugeordnet.
 - Ligaleitung: `#administration`, nur mit der bestehenden Admin-Berechtigung.
 - Bisherige Links auf `#dashboard` öffnen die öffentliche Startseite.

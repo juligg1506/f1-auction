@@ -157,3 +157,25 @@ body.landing-mode,body.lp-home{background:#05070c!important}
 .gb-reserve-names{margin:0;padding:16px 20px;color:#c7d2e8;line-height:1.8}
 @media(max-width:1000px){.gb-teams{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.gb-teams{grid-template-columns:1fr}.gb-item{grid-template-columns:64px minmax(0,1fr)}.gb-item .gb-badge{grid-column:2;justify-self:start}.gb-date b{font-size:22px}}
+
+/* F1 Coach (Download-Seite + Abschnitt auf der Startseite) */
+.coach-promo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
+.coach-promo h2{margin:14px 0 16px}
+.coach-promo p{color:var(--lp-muted);line-height:1.65}
+.coach-shot{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--lp-line);box-shadow:0 20px 60px #0008}
+.coach-note{font-size:13px;color:var(--lp-muted);margin:14px 0 0}
+.coach-note code,.coach-steps code{font-size:12px;padding:1px 6px;border-radius:4px;background:#ffffff10}
+.coach-page-top{margin:6px 0 46px;align-items:start}
+.coach-features{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:12px}
+.coach-features li{padding:14px 18px;border-radius:12px;background:var(--lp-s1);border:1px solid var(--lp-line);color:var(--lp-muted);line-height:1.55;font-size:14px}
+.coach-features b{display:block;color:#e6edfb;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.coach-h{margin:0 0 4px;font-size:22px}
+.coach-steps{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
+.coach-tables{margin-top:26px}
+.coach-tables li{grid-template-columns:minmax(0,1fr) auto}
+.coach-tables li b{color:#e6edfb}
+.coach-keys li{grid-template-columns:96px minmax(0,1fr)}
+.coach-features li,.coach-steps li{margin:0}
+.coach-note code,.coach-steps code{white-space:nowrap}
+@media (max-width:900px){.coach-promo{grid-template-columns:1fr;gap:28px}.coach-steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.coach-steps{grid-template-columns:1fr}}
